@@ -46,7 +46,7 @@
 
 native 后端在另外两个示例里出现：`ground_operations.py` 用 `compiler.compile(symbolic.program, target=targets.NativeTarget())` 从相同模型程序生成 C++ 扩展，`benchmark_jax_compile.py` 单独度量 JAX 的跟踪、lower 与编译耗时，结果写进 `build/jax_compile_benchmark.json`。
 
-产物检查用 `inspect_model.py`：`artifacts.save(target, output_dir=...)` 保存可恢复产物，`artifacts.open(path).describe()` 读取描述；缓存位置由独立的 `OperationContext(store=...)` 指定。
+产物检查用 `inspect_model.py`：`artifacts.save(target, output_dir=...)` 保存可恢复产物，`artifacts.open(path).describe()` 直接读取步长、目标类型与变量布局，Graph 也从保存目录读取拓扑，无需绑定运行实例；缓存位置由独立的 `OperationContext(store=...)` 指定。
 
 ## 产物与示例
 

@@ -23,7 +23,6 @@ from fly_ruler_core import (
     OperationContext,
     artifacts,
     compiler,
-    runtime,
     targets,
 )
 from fly_ruler_std.runtime import graph as fr_graph
@@ -43,21 +42,24 @@ def main(*, graph: bool = True, port: int = 18001) -> None:
     )
     target = compiler.compile(program, target=targets.casadi, context=context)
     saved = artifacts.save(target, output_dir=root / "build" / "model", overwrite=True)
-    model = runtime.bind(target)
+    info = artifacts.open(saved).describe()
+    assert info.target.target == "python"
     print(f"artifact: {saved}")
-    print(f"description: {artifacts.open(saved).describe()}")
     print(
-        f"sizes: x={model.n_x}, xdot={model.n_xdot}, "
-        f"xd={model.n_xd}, u={model.n_u}, p={model.n_p}, y={model.n_y}"
+        f"{info.name}: dt={info.settings.dt} s; "
+        f"target={info.target.target}/{info.target.backend}"
     )
-    # keys 给出每个向量空间的顶层完整路径；状态、输入与输出的地址都以此为准。
-    for space, paths in (("x", model.x.keys), ("u", model.u.keys), ("y", model.y.keys)):
+    spaces = ("x", "xdot", "xd", "u", "p", "y")
+    print(
+        "sizes: " + ", ".join(f"{key}={info.spaces[key].total_size}" for key in spaces)
+    )
+    for space in ("x", "u", "y"):
         print(f"\n{space} paths:")
-        for path in paths:
-            print(f"  {path}")
+        for variable in info.spaces[space].variables:
+            print(f"  {variable.path}")
 
     if graph:
-        fr_graph.serve(model, port=port, open_browser=True)
+        fr_graph.serve(saved, port=port, open_browser=True)
 
 
 if __name__ == "__main__":
