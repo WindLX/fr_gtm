@@ -151,7 +151,7 @@ wheels = [
 
 [[package]]
 name = "fly-ruler"
-version = "0.3.3"
+version = "0.3.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "casadi" },
@@ -170,10 +170,10 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d5/a3/55796bef4343e050f4e9fea6df59da0fb72e4fc37394ce542f46e03e686e/fly_ruler-0.3.3.tar.gz", hash = "sha256:815e82a50ba137d704e6ea37ec8e7013e9d1dacdef80614d14ac8fb3de6df2a7", size = 11560845, upload-time = "2026-11-17T07:37:37.97Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d5/f9/dc8fc1c929f318cc71b8343a9269e3b55c5c84d8202b2e2730aebadf5c9c/fly_ruler-0.3.4.tar.gz", hash = "sha256:16cede127a3a6419bedc074956c4e897fd9281b67d12d4222968afae15d12c83", size = 11847077, upload-time = "2026-11-22T11:11:10.216Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8b/81/57058dc10cabcec429b63762baabba2afaa51329ff309d1fef6a2abca802/fly_ruler-0.3.3-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:cabe0c1471d918a488207a73d0a82d39691966dba09132bb092a98e365c9c709", size = 14714488, upload-time = "2026-11-17T07:36:34.375Z" },
-    { url = "https://files.pythonhosted.org/packages/36/89/2685afa683efac62390e1030058e8478b7a9c1527ea85929ef724a8bd514/fly_ruler-0.3.3-cp39-abi3-win_amd64.whl", hash = "sha256:43728531fab1865b1660b62a97f9fbddb6a2264597a5e3d0556df1d07dc60c7a", size = 14090368, upload-time = "2026-11-17T07:36:58.127Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/85/ea61772f44471d8f9218b3552c3d4ac0fe7ca44cb691a20205ba96b06005/fly_ruler-0.3.4-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:b16756f1ab558ed7d773a888f04e1ead6946a4063f0bd066eec15aec10396dba", size = 15196820, upload-time = "2026-11-22T11:10:50.113Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/7e/23d39a9ecc69a7b635fc99be36d76dd01326e87ae789be5493108f99b3fd/fly_ruler-0.3.4-cp39-abi3-win_amd64.whl", hash = "sha256:516fc01e6c0adff3a1fe4d34966196d6bbdab461c33e68fecf89e6a3ec7d9360", size = 14524337, upload-time = "2026-11-22T11:11:02.374Z" },
 ]
 
 [package.optional-dependencies]
@@ -250,10 +250,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fly-ruler", specifier = ">=0.3.3" },
-    { name = "fly-ruler", extras = ["jax"], marker = "extra == 'jax'", specifier = ">=0.3.3" },
-    { name = "fly-ruler", extras = ["jax-cuda12"], marker = "extra == 'jax-cuda12'", specifier = ">=0.3.3" },
-    { name = "fly-ruler", extras = ["jax-cuda13"], marker = "extra == 'jax-cuda13'", specifier = ">=0.3.3" },
+    { name = "fly-ruler", specifier = ">=0.3.4" },
+    { name = "fly-ruler", extras = ["jax"], marker = "extra == 'jax'", specifier = ">=0.3.4" },
+    { name = "fly-ruler", extras = ["jax-cuda12"], marker = "extra == 'jax-cuda12'", specifier = ">=0.3.4" },
+    { name = "fly-ruler", extras = ["jax-cuda13"], marker = "extra == 'jax-cuda13'", specifier = ">=0.3.4" },
     { name = "fly-ruler-proto-python", marker = "extra == 'proto'", specifier = ">=0.4.0" },
     { name = "fly-stick", marker = "extra == 'stick'", specifier = ">=0.1.2" },
     { name = "fr-gtm", extras = ["jax", "stick", "proto"], marker = "extra == 'all'" },
