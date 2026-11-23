@@ -1,8 +1,8 @@
 # fr_gtm
 
-GTM 是[独立 Git 仓库](https://github.com/WindLX/fr_gtm)，使用自己的 `uv.lock` 与 `.venv`，依赖 PyPI 的 `fly-ruler>=0.3.4`。可单独克隆，也可作为 FlyRuler 工作区的 `models/fr_gtm` 子模块使用；不依赖父仓源码或虚拟环境。
+GTM 是[独立 Git 仓库](https://github.com/WindLX/fr_gtm)，使用自己的 `uv.lock` 与 `.venv`，依赖 PyPI 的 `fly-ruler>=0.3.5`。可单独克隆，也可作为 FlyRuler 工作区的 `models/fr_gtm` 子模块使用；不依赖父仓源码或虚拟环境。
 
-当前源码使用 `compiler.prepare` / `compiler.compile` / `runtime.bind` 接口，需要公开发行的 `fly-ruler>=0.3.4`。安装和验证均从本仓解析 PyPI 依赖，不需要父工作区源码或本地候选 SDK。
+当前源码使用 `compiler.prepare` / `compiler.compile` / `runtime.bind` 接口，需要公开发行的 `fly-ruler>=0.3.5`。安装和验证均从本仓解析 PyPI 依赖，不需要父工作区源码或本地候选 SDK。
 
 ```bash
 git clone git@github.com:WindLX/fr_gtm.git
