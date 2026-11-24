@@ -151,7 +151,7 @@ wheels = [
 
 [[package]]
 name = "fly-ruler"
-version = "0.3.5"
+version = "0.3.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "casadi" },
@@ -170,8 +170,10 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uvicorn" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/46/81/724fc5d16a008755dec4438570880f54039c6f2965754d4a53bf85188c78/fly_ruler-0.3.6.tar.gz", hash = "sha256:9f60cc38623f210a13bd610292d28963e59f1658a34751bb4b12b8beecc40750", size = 11854675, upload-time = "2026-11-24T10:05:36.34Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/a2/641aa6b28dfaaad3969f0dad7d2de27f3b0f2fe3b870b5cb3a9ce3b8a8dc/fly_ruler-0.3.5-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:8af66367053238f98b09dd936bd22acc2810cd8f7ee18917f06568dfff680342", size = 15201790, upload-time = "2026-11-23T03:55:08.55Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/c2/1e1d133b5acbf2803e5e66b16a875609caa03bdb9a1a23ffdc3e484ddd91/fly_ruler-0.3.6-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:d8049942018250f9d09a929f525d426e6680ac74e2c07d98a86da62fa5a26ae3", size = 15204547, upload-time = "2026-11-24T10:04:33.428Z" },
+    { url = "https://files.pythonhosted.org/packages/47/83/0d237523d6a0674170fe7062ae3e203b4d3dd7cbb4982c6def99e2665dde/fly_ruler-0.3.6-cp39-abi3-win_amd64.whl", hash = "sha256:6537f40b75e22e46db1625562177d583a616f78ddccc3c6ec1e618b2bb5bc715", size = 14534152, upload-time = "2026-11-24T10:05:19.623Z" },
 ]
 
 [package.optional-dependencies]
@@ -248,10 +250,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fly-ruler", specifier = ">=0.3.5" },
-    { name = "fly-ruler", extras = ["jax"], marker = "extra == 'jax'", specifier = ">=0.3.5" },
-    { name = "fly-ruler", extras = ["jax-cuda12"], marker = "extra == 'jax-cuda12'", specifier = ">=0.3.5" },
-    { name = "fly-ruler", extras = ["jax-cuda13"], marker = "extra == 'jax-cuda13'", specifier = ">=0.3.5" },
+    { name = "fly-ruler", specifier = ">=0.3.6" },
+    { name = "fly-ruler", extras = ["jax"], marker = "extra == 'jax'", specifier = ">=0.3.6" },
+    { name = "fly-ruler", extras = ["jax-cuda12"], marker = "extra == 'jax-cuda12'", specifier = ">=0.3.6" },
+    { name = "fly-ruler", extras = ["jax-cuda13"], marker = "extra == 'jax-cuda13'", specifier = ">=0.3.6" },
     { name = "fly-ruler-proto-python", marker = "extra == 'proto'", specifier = ">=0.4.0" },
     { name = "fly-stick", marker = "extra == 'stick'", specifier = ">=0.1.2" },
     { name = "fr-gtm", extras = ["jax", "stick", "proto"], marker = "extra == 'all'" },
