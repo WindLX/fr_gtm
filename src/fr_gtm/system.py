@@ -14,7 +14,7 @@ from fly_ruler_std.blocks.physics import (
     RigidBody6DOFQuaternion,
 )
 
-from .components.aero import Aero
+from .components.aero import Aero, AerodynamicLoads, aerodynamic_loads
 from .components.engine import Engine
 from .components.mass import Mass
 from .components.sensor import Sensor
@@ -25,12 +25,17 @@ _DEFAULT_CONFIG = GTMConfig.fullscale()
 
 
 @fr.system(config=GTMConfig)
-def GTMSystem(cfg: GTMConfig = _DEFAULT_CONFIG) -> None:
+def GTMSystem(
+    cfg: GTMConfig = _DEFAULT_CONFIG,
+    *,
+    aero_loads: AerodynamicLoads = aerodynamic_loads,
+) -> None:
     """组装默认 25 状态 GTM 被控对象与固定 17 通道物理观测。
 
     Args:
         cfg: GTM 配置，给出几何、发动机、作动器、传感器、气动表与地面接触
             参数；`is_fullscale` 与 `aero.mode` 在编译期决定派生数据。
+        aero_loads: 气动载荷算法；默认使用 GTM 表格。
 
     Note:
         根输入 `u(4,)` 为 `[elevator_deg, aileron_deg, rudder_deg,
@@ -66,7 +71,7 @@ def GTMSystem(cfg: GTMConfig = _DEFAULT_CONFIG) -> None:
     )
     wind = Wind("wind", cfg.wind)
     mass = Mass("mass", cfg.aircraft)
-    aero = Aero("aero", cfg.aero)
+    aero = Aero("aero", cfg.aero, aero_loads=aero_loads)
     engine = Engine("engine", cfg.engine)
     eom = RigidBody6DOFQuaternion(
         "eom",
@@ -75,7 +80,7 @@ def GTMSystem(cfg: GTMConfig = _DEFAULT_CONFIG) -> None:
             enable_geodetic_output=False,
         ),
     )
-    sensor = Sensor("sensor", cfg.sensor)
+    sensor = Sensor("sensor", cfg.sensor, output_angles=cfg.output_angles)
 
     # 舵面、油门、风激励与传感器噪声是独立输入；模型内部不生成随机数。
     # 仅前三个舵面指令经过作动器的增益、速率与位置限幅，单位保持 deg。
@@ -90,8 +95,7 @@ def GTMSystem(cfg: GTMConfig = _DEFAULT_CONFIG) -> None:
 
     # 气动只接三个舵面实际位置；油门不参与气动查表。
     surface_position = actuator.position_out
-    # 物理观测的最后四项为 [升降舵deg, 副翼deg, 方向舵deg, 有效油门%]，
-    # 与末尾追加的四个“指令”通道不同；两者不应互换。
+    # 给传感器的是三舵实际位置（deg）与滞后油门（%），不是指令。
     actuator_position = fr.math.concatenate(
         [surface_position, engine.effective_throttle]
     )
@@ -148,7 +152,7 @@ def GTMSystem(cfg: GTMConfig = _DEFAULT_CONFIG) -> None:
 
     # 刚体按 NED 速度给出航迹角（rad），在 Sensor 的 deg 输入边界转换一次。
     fr.math.degrees(eom.gamma) >> sensor.gamma
-    # 气流角为 deg；刚体欧拉角/角速率为 rad、rad/s，Sensor 内部统一转换为度制观测。
+    # 气流角为 deg；刚体欧拉角/角速率为 rad、rad/s，Sensor 先按度制标定再转换输出。
     aero.alpha >> sensor.alpha
     aero.beta >> sensor.beta
     aero.VTAS >> sensor.V

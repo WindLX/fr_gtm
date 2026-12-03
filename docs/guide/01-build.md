@@ -58,6 +58,18 @@ scale = GTMConfig.subscale(mode=Mode.FULL_FLAP_GEAR_DOWN, enable_ground=True)
 
 两个工厂统一装配飞机、风、发动机、作动器、气动、传感器与地面参数；全尺寸长度倍率为 `1/0.055`。构型只存放在 `cfg.aero.mode`。这些都是编译期选择，改变后要重新构建、编译和配平。
 
+## 选择观测角度单位
+
+控制器需要弧度观测而指令仍用度时，在构建前用 `GTMConfig.fullscale(output_angles="flight_rad")`。缩比工厂接受相同选项：
+
+| `output_angles` | 航迹角、气流角与姿态 | 机体系角速率 | 实际舵位 |
+| --------------- | -------------------- | ------------ | -------- |
+| `"deg"`（默认） | deg                  | deg/s        | deg      |
+| `"flight_rad"`  | rad                  | rad/s        | deg      |
+| `"rad"`         | rad                  | rad/s        | rad      |
+
+`y` 和 `clean_y` 共用同一单位选择、路径与 `Y_INDEX` 顺序。模型先按原标定施加偏置、比例和噪声，再转换两个观测向量。指令、作动器状态、传感器标定、气动表和 effects 的单位保持不变。
+
 ## 扁平气动配置
 
 `Aero` 只接收一个 `AeroConfig`：`S`、`b`、`Cbar`、`cg_pos`、`ref_cg`、`control_arm_ratios`、`mode`、插值选项和 `tables`，不再分成舵面、动导与力矩子配置。同一组 `b/Cbar` 同时用于动导归一化和力矩换算。
@@ -69,6 +81,12 @@ cfg.aero.control_arm_ratios = (-0.07, -0.03, 0.03, 0.07)
 ```
 
 更换表格时通过工厂的 `data_path` 参数重新加载。独立构造气动块可调用 `AeroConfig.load(S=..., b=..., Cbar=..., cg_pos=..., ref_cg=..., mode=..., data_path=...)`，再传给 `Aero("aero", cfg)`；它不依赖整机或飞机配置。直接修改组件配置只影响该组件，不会隐式重派生其他组件。
+
+## 接入库外气动载荷
+
+当已有另一种气动算法（例如多项式），把实现 `AerodynamicLoads` 的函数交给 `GTMSystem.build("Root", cfg, aero_loads=custom_loads)`。嵌套飞机用 `GTMSystem("plant", cfg, aero_loads=custom_loads)`；独立气动块用 `Aero("aero", cfg.aero, aero_loads=custom_loads)`。省略回调时仍用 `aerodynamic_loads` 查表。
+
+参考 `aerodynamic_loads` 的签名：高度 m、动压 Pa、真空速 m/s、迎角／侧滑角／三舵位 deg、扣除角阵风的 FRD 角速率 rad/s，以及四组相对气动系数扰动。输入是构建期 FlyRuler `Signal`（高度为单元素端口）；用 FlyRuler 表达式返回 `AeroResult(coefficients, force, moment, reynolds)`，其中力为 FRD 的 N，力矩为关于配置重心的 FRD N·m。来流、标准大气、噪声、载荷汇总和输出路径仍由上游处理。配平同一飞机时传入同一个 `aero_loads`。
 
 ## 七个块与接线
 
@@ -122,7 +140,7 @@ cfg.aero.control_arm_ratios = (-0.07, -0.03, 0.03, 0.07)
 | 气动插值选择 | `cfg.aero.interpolation_method` 默认 `"linear"`；显式 `"cubic"` 使用统一 C² 样条，设定后重新编译 |
 | 样条表外延拓 | `cfg.aero.extrapolation_method` 默认 `"polynomial"`；显式 `"linear"` 保留 cubic 表内样条，表外沿边界切线延拓；设定后重新编译 |
 | 气动表来自包内资源 | 默认表在 `models/fr_gtm/src/fr_gtm/data/aero_tables.npz`，换表通过工厂的 `data_path` 参数加载并重新编译 |
-| 对外用度、块内用弧度 | 舵面与气流角对外是度，稳态风与 Dryden 内部消费弧度 |
+| 观测单位不改变指令单位 | 即使选择 `"rad"`，三个舵面指令仍用 deg，油门仍用百分比 |
 | 尺度切换要重新配平 | 缩比模型与全尺寸模型的配平点不同，切换后重新跑 `just example-trim` |
 
 ## 相关页面

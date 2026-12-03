@@ -12,7 +12,7 @@ from fly_ruler_core.runtime.instance import RuntimeInstance
 
 from fr_gtm import GTMConfig, GTMSystem, JetCatThrottleLagConfig, Mode
 
-REFERENCE = np.load(Path(__file__).parent / "data" / "gtm_reference.npz")
+REFERENCE = np.load(Path(__file__).parents[1] / "data" / "gtm_reference.npz")
 CASE_NAMES = REFERENCE["name"].tolist()
 # 冻结参考把油门建为一阶作动器状态，本模型把油门换成二阶滞后；两侧共用同一份
 # 滞后动态，因此这里显式选用原二阶配置把参考的油门状态换算成滞后状态。

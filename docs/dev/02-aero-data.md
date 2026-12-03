@@ -122,13 +122,13 @@ G(s) = C (sI - A)^{-1} B
 
 ## 改这里的连带影响
 
-改 `state_matrix`、`input_matrix`、`output_matrix` 或 `time_scale` 会改变油门响应尺度与配平状态，`tests/test_engine_first_order.py`、`tests/test_engine_lag.py` 与配平示例都要一起看；冻结 `gtm_ad` 参考把油门建成一阶作动器状态，因此油门通道的导数不能与新模型逐位比对，只能比有效油门的取值与其余通道；改系数顺序或参考长度会让力矩失配，跨后端比较仍可能一致，只有冻结参考能发现；改不确定度向量顺序会同时影响 模型参数布局与参数路径文档；改 17 通道顺序会移动 `y` 的每一列，控制器与 Proto 投影都要同步；改构型增量或含襟翼构型会移动配平点。
+改 `state_matrix`、`input_matrix`、`output_matrix` 或 `time_scale` 会改变油门响应尺度与配平状态，`tests/components/test_engine_first_order.py`、`tests/components/test_engine_lag.py` 与配平示例都要一起看；冻结 `gtm_ad` 参考把油门建成一阶作动器状态，因此油门通道的导数不能与新模型逐位比对，只能比有效油门的取值与其余通道；改系数顺序或参考长度会让力矩失配，跨后端比较仍可能一致，只有冻结参考能发现；改不确定度向量顺序会同时影响 模型参数布局与参数路径文档；改 17 通道顺序会移动 `y` 的每一列，控制器与 Proto 投影都要同步；改构型增量或含襟翼构型会移动配平点。
 
 ## 怎么验证
 
-- `just test-one tests/test_reference.py`：与外部 `gtm_ad` 冻结参考的系数与载荷对比。
-- `just test-one tests/test_backends.py`：四个后端在逐步轨迹上的偏差。
-- `just test-one tests/test_engine_lag.py`：油门二阶滞后与解析响应的对比。
+- `just test-one tests/integration/test_reference.py`：与外部 `gtm_ad` 冻结参考的系数与载荷对比。
+- `just test-one tests/integration/test_backends.py`：四个后端在逐步轨迹上的偏差。
+- `just test-one tests/components/test_engine_lag.py`：油门二阶滞后与解析响应的对比。
 - `just example-trim`：配平点是否仍落在同一姿态与油门附近。
 - `just example-inspect`：`n_p` 与 `model.p.keys` 是否与参数面一致。
 

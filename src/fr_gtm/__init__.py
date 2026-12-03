@@ -1,9 +1,10 @@
 """NASA Generic Transport Model（GTM）的 FlyRuler 实现。
 
-本包提供组件配置、GTMSystem、路径目录、直接初值构造、观测解析与配平工具。角度对外使用度（deg），
-内部动力学使用弧度（rad）；`is_fullscale` 与 `mode` 是编译期配置。
+本包提供 GTMSystem、配置、路径目录、初值、观测解析与配平。
+角度观测默认用度，可在构建时切换弧度。
 """
 
+from .components.aero import AerodynamicLoads, AeroResult, aerodynamic_loads
 from .config import (
     ActuatorConfig,
     AeroConfig,
@@ -38,6 +39,7 @@ from .layout import (
     Y_DIM,
     Y_INDEX,
     GTMPaths,
+    OutputAngles,
 )
 from .system import GTMSystem
 from .trim import GTMTrimResult, trim
@@ -45,6 +47,10 @@ from .trim import GTMTrimResult, trim
 __all__ = [
     "ActuatorConfig",
     "AeroConfig",
+    "AerodynamicLoads",
+    "AeroResult",
+    "aerodynamic_loads",
+    "OutputAngles",
     "AircraftConfig",
     "EngineConfig",
     "EngineLoadsConfig",

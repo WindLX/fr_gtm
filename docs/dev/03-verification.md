@@ -6,15 +6,15 @@ GTM 的回归分三层：结构回归看路径与维度，数值回归看与外�
 
 | 改什么 | 主要影响 | 先跑什么 |
 | --- | --- | --- |
-| `components/aero.py` 与 `data/aero_tables.npz` | 系数与载荷，配平点可能移动 | HyKal 先跑 `just test-one tests/test_hykal.py`，再 `just test-one tests/test_reference.py` 与 `just example-trim` |
+| `components/aero.py` 与 `data/aero_tables.npz` | 系数与载荷，配平点可能移动 | HyKal 先跑 `just test-one tests/components/test_hykal.py`，再 `just test-one tests/integration/test_reference.py` 与 `just example-trim` |
 | `config.py` 的字段与默认值 | 配置派生、组件几何注入、缩放与构型 | `just test-one tests/test_config.py` |
 | `system.py` 的块接线与 `fr.export` | 完整路径、观测布局、状态维数 | `just test-one tests/test_system.py` |
-| `components/mass.py` | 重量与惯量，配平与动导都不变但力矩尺度变 | `just test-one tests/test_reference.py` |
-| `components/engine.py` 与 `config.py` 的两种发动机滞后配置 | 默认一阶/可选二阶油门滞后、推力与发动机力矩 | `just test-one tests/test_engine_first_order.py`、`just test-one tests/test_engine_lag.py`、`just test-one tests/test_reference.py` 与 `just example-backends` |
+| `components/mass.py` | 重量与惯量，配平与动导都不变但力矩尺度变 | `just test-one tests/integration/test_reference.py` |
+| `components/engine.py` 与 `config.py` 的两种发动机滞后配置 | 默认一阶/可选二阶油门滞后、推力与发动机力矩 | `just test-one tests/components/test_engine_first_order.py`、`just test-one tests/components/test_engine_lag.py`、`just test-one tests/integration/test_reference.py` 与 `just example-backends` |
 | `components/sensor.py` | 17 通道反馈与噪声通道映射 | `just test-one tests/test_system.py` |
-| `components/wind.py` | 风、切变与 Dryden 门控 | `just test-one tests/test_reference.py`、`tests/test_backends.py` |
-| `interface/stick.py`、`interface/proto.py` | 设备轴到命令、真值坐标/单位、遥测字段与顺序 | `just test-one tests/test_stick_input.py`、`just test-one tests/test_proto_projection.py` |
-| 跨后端数值 | 四个后端一致性 | `just test-one tests/test_backends.py` |
+| `components/wind.py` | 风、切变与 Dryden 门控 | `just test-one tests/integration/test_reference.py`、`tests/integration/test_backends.py` |
+| `interface/stick.py`、`interface/proto.py` | 设备轴到命令、真值坐标/单位、遥测字段与顺序 | `just test-one tests/interface/test_stick_input.py`、`just test-one tests/interface/test_proto_projection.py` |
+| 跨后端数值 | 四个后端一致性 | `just test-one tests/integration/test_backends.py` |
 
 改动后按 `just check-types`、`just check-lint`、`just check` 的顺序自查，再跑 `just pre-commit` 走完整门禁。
 
@@ -35,30 +35,32 @@ GTM 的回归分三层：结构回归看路径与维度，数值回归看与外�
 
 冻结参考可以重新生成，但重生成意味着接受新的数值基线：先确认改动是有意为之，再在提交说明里写清是表格、配置还是方程的差异。
 
-HyKal 已恢复 NASA 原始精确零判据与 R 覆盖 P 的顺序，旧实现的 $10^{-10}$ 死区与 P 优先不再是验收合同；两份冻结 NPZ 保留，不以重生成或放宽容差消除差异。边界规则由 `tests/test_hykal.py` 的独立标量转录对照；近零方向分母会放大度/弧度换算的一个 ulp 差异，因此该测试读取各后端三角值，独立计算分支、剩余量和尺度。重新使用该模型的 true/pred 或其他实例时，必须从修正后的同一源声明重新编译；旧缓存/归档仍包含旧规则。
+HyKal 已恢复 NASA 原始精确零判据与 R 覆盖 P 的顺序，旧实现的 $10^{-10}$ 死区与 P 优先不再是验收合同；两份冻结 NPZ 保留，不以重生成或放宽容差消除差异。边界规则由 `tests/components/test_hykal.py` 的独立标量转录对照；近零方向分母会放大度/弧度换算的一个 ulp 差异，因此该测试读取各后端三角值，独立计算分支、剩余量和尺度。重新使用该模型的 true/pred 或其他实例时，必须从修正后的同一源声明重新编译；旧缓存/归档仍包含旧规则。
 
-两份参考都把油门建成一阶作动器状态，原二阶模型用例显式选择 `JetCatThrottleLagConfig`，因此 `tests/test_reference.py` 逐通道比对时跳过参考布局里的油门导数槽，改用配平反解得到的解析式核对；`tests/test_backends.py` 的轨迹用例油门指令恒为 40%，默认一阶滞后停在配平状态，整条轨迹仍与参考一致。新增的 `tests/test_engine_lag.py` 承担该通道自身的解析回归。
+两份参考都把油门建成一阶作动器状态，原二阶模型用例显式选择 `JetCatThrottleLagConfig`，因此 `tests/integration/test_reference.py` 逐通道比对时跳过参考布局里的油门导数槽，改用配平反解得到的解析式核对；`tests/integration/test_backends.py` 的轨迹用例油门指令恒为 40%，默认一阶滞后停在配平状态，整条轨迹仍与参考一致。新增的 `tests/components/test_engine_lag.py` 承担该通道自身的解析回归。
 
 冻结参考的有效油门观测通道不施加噪声（参考生成源 `gtm_ad/core/noise/sensor.py` 固定该通道 noise_std=0）。当前 `SensorConfig.throttle` 的默认标准差为 1 个油门百分比点，因此参考夹具显式采用零油门噪声标定；`test_current_throttle_noise_calibration` 独立验证当前默认值。两种标定不混为同一数值合同，冻结 NPZ 保持原值。
 
 ## 回归覆盖
 
+`tests/components/` 和 `tests/interface/` 对应源码子包；顶层测试对应整机模块，`tests/integration/` 存放冻结参考和跨后端轨迹回归。`just test` 递归发现测试文件，并为每个文件单独启动进程，以释放大型编译图。
+
 | 测试 | 覆盖内容 |
 | --- | --- |
-| `tests/test_hykal.py` | NASA 独立规则对照；±1e−10 邻域及等号、斜缝两侧、普通/零速率、微小非零分母、零分母、R 覆盖与重构；NumPy、CasADi SX/MX、native、JAX 及零分母符号 Jacobian |
-| `tests/test_aero.py` | 独立气动块、单一配置、显式几何、载荷换算与元数据 |
+| `tests/components/test_hykal.py` | NASA 独立规则对照；±1e−10 邻域及等号、斜缝两侧、普通/零速率、微小非零分母、零分母、R 覆盖与重构；NumPy、CasADi SX/MX、native、JAX 及零分母符号 Jacobian |
+| `tests/components/test_aero.py` | 独立气动块、单一配置、显式几何、载荷换算与元数据 |
 | `tests/test_config.py` | `Mode` 四种构型乘两套尺度都能装载，扁平配置与几何注入与非法输入 |
-| `tests/test_model_tools.py` | 根/嵌套路径、一阶/二阶与两尺度初值、有风来流、参数、Gaussian 噪声、观测解析、Graph 服务 |
+| `tests/test_init.py` | 根/嵌套路径、一阶/二阶与两尺度初值、有风来流、参数、Gaussian 噪声、观测解析、Graph 服务 |
 | `tests/test_init_jax.py` | 一阶/二阶原生初始化、jit/vmap、正反向导数与有限差分、有风初值及 PRNG 输入 |
-| `tests/test_trim_tools.py` | 三轴物理平衡、目标释放、风/参数/初猜、一阶/二阶及后端布局映射 |
-| `tests/test_system.py` | 状态、输入、输出路径与维度，`PyCompiler` 产物的结构一致性 |
-| `tests/test_reference.py` | 与冻结参考的数值对比，油门导数槽按解析式单独核对 |
-| `tests/test_engine_first_order.py` | 默认配置、滞后模型切换、一阶解析响应与五后端一致性 |
-| `tests/test_engine_structure.py` | Block/配置类型对应、原始系数、独立载荷解析式及嵌套 组件几何注入 |
-| `tests/test_engine_lag.py` | 二阶油门滞后的解析阶跃响应、配平初始化、指令钳位与时间尺度缩放 |
-| `tests/test_stick_input.py` | 无硬件快照、轴方向/别名、死区、不对称行程、油门区间与缺失必需轴 |
-| `tests/test_proto_projection.py` | 四种构型、NumPy/CasADi 真值、传感器误差隔离、WGS-84 投影与遥测 schema/取值顺序 |
-| `tests/test_backends.py` | NumPy、CasADi、JAX 与 native 在轨迹上的偏差 |
+| `tests/test_trim.py` | 三轴物理平衡、目标释放、一阶/二阶、后端布局映射，以及自定义气动与弧度输出下的非零角度配平 |
+| `tests/test_system.py` | 状态、输入、输出路径与维度；输出单位变化与动力学、传感器误差隔离 |
+| `tests/integration/test_reference.py` | 与冻结参考的数值对比，油门导数槽按解析式单独核对 |
+| `tests/components/test_engine_first_order.py` | 默认配置、滞后模型切换、一阶解析响应与五后端一致性 |
+| `tests/components/test_engine_structure.py` | Block/配置类型对应、原始系数、独立载荷解析式及嵌套 组件几何注入 |
+| `tests/components/test_engine_lag.py` | 二阶油门滞后的解析阶跃响应、配平初始化、指令钳位与时间尺度缩放 |
+| `tests/interface/test_stick_input.py` | 无硬件快照、轴方向/别名、死区、不对称行程、油门区间与缺失必需轴 |
+| `tests/interface/test_proto_projection.py` | 四种构型、NumPy/CasADi 真值、传感器误差隔离、WGS-84 投影与遥测 schema/取值顺序 |
+| `tests/integration/test_backends.py` | NumPy、CasADi、JAX 与 native 在轨迹上的偏差 |
 
 示例脚本承担端到端检查：`just test-examples` 串联六个离线脚本，`just test-examples-stick` 跑手柄 dry-run，`just example-ground --scenario takeoff` 与 `just example-ground --scenario touchdown` 覆盖地面场景。
 

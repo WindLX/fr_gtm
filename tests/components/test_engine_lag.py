@@ -6,7 +6,7 @@
 
 运行：
 
-    cd models/fr_gtm && just test-one tests/test_engine_lag.py
+    cd models/fr_gtm && just test-one tests/components/test_engine_lag.py
 
 预期结果：全部通过；数值积分与解析解在采样点上相对误差小于 1e-6，且首次达到
 63.2% 与 95% 的时间分别接近 2.346 s 与 4.022 s，10–90% 上升时间接近 2.774 s，

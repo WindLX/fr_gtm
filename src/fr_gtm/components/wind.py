@@ -11,6 +11,8 @@ from fly_ruler_std.blocks.wind import (
 )
 from pydantic import BaseModel, Field
 
+__all__ = ["WindConfig", "WindParams", "Wind"]
+
 
 class WindConfig(BaseModel):
     """编译期风切变与 Dryden 标定值。
@@ -174,6 +176,3 @@ def Wind(cfg: WindConfig) -> None:
     )
     fr.effect("steady", steady.steady_wind)
     fr.effect("gust", gust)
-
-
-__all__ = ["WindConfig", "WindParams", "Wind"]

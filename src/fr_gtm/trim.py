@@ -12,10 +12,14 @@ from fly_ruler_core.runtime.backend import NumpyArray
 from fly_ruler_core.runtime.instance import RuntimeInstance
 from fly_ruler_std.runtime.trim import TrimResult, TrimSolver, TrimSpec
 
+from .components.aero import AerodynamicLoads, aerodynamic_loads
 from .config import GTMConfig
-from .init import init
-from .layout import D_DIM, N_DIM, Y_DIM, Y_INDEX, GTMPaths
+from .init import init, read_observation
+from .layout import D_DIM, N_DIM, Y_DIM, Y_INDEX, GTMPaths, OutputAngles
 from .system import GTMSystem
+
+__all__ = ["trim", "GTMTrimResult"]
+
 
 _ROOT = GTMPaths()
 _PLANT = GTMPaths("Root.aircraft")
@@ -24,26 +28,28 @@ type _TrimValues = dict[str, NumpyArray]
 
 
 @fr.block
-def _FlightCondition() -> None:
+def _FlightCondition(output_angles: OutputAngles) -> None:
     """从生产模型无误差观测中提取独立标量条件，不增加物理状态。"""
     measurement = fr.input("measurement", (Y_DIM,))
     fr.output("tas", measurement[Y_INDEX["V"]], unit="m/s")
-    fr.output("gamma", measurement[Y_INDEX["gamma"]], unit="deg")
-    fr.output("psi", measurement[Y_INDEX["psi"]], unit="deg")
-    fr.output("phi", measurement[Y_INDEX["phi"]], unit="deg")
+    for name in ("gamma", "psi", "phi"):
+        angle = measurement[Y_INDEX[name]]
+        if output_angles != "deg":
+            angle = fr.math.degrees(angle)
+        fr.output(name, angle, unit="deg")
 
 
 @fr.system(config=GTMConfig)
-def _TrimSystem(cfg: GTMConfig) -> None:
+def _TrimSystem(cfg: GTMConfig, *, aero_loads: AerodynamicLoads) -> None:
     """生产飞机外的配平观测包装；不改变生产接口或力学方程。"""
     command = fr.input("u", (4,))
     disturbance = fr.input("d", (D_DIM,))
     noise = fr.input("n", (N_DIM,))
-    aircraft = GTMSystem("aircraft", cfg)
+    aircraft = GTMSystem("aircraft", cfg, aero_loads=aero_loads)
     command >> aircraft.u
     disturbance >> aircraft.d
     noise >> aircraft.n
-    condition = _FlightCondition("condition")
+    condition = _FlightCondition("condition", cfg.output_angles)
     aircraft.clean_y >> condition.measurement
     fr.export(
         tas=condition.tas, gamma=condition.gamma, psi=condition.psi, phi=condition.phi
@@ -90,6 +96,7 @@ def trim[T](
     p: T | None = None,
     guess: tuple[T, T, T] | None = None,
     paths: GTMPaths = _ROOT,
+    aero_loads: AerodynamicLoads = aerodynamic_loads,
     verbose: bool = False,
 ) -> GTMTrimResult[T]:
     """以 altitude/TAS/gamma/psi/phi 为目标求完整三轴直线配平。
@@ -105,6 +112,7 @@ def trim[T](
         p: 固定运行时参数，省略时用 model.p.default()。
         guess: 可选 (x,xd,u) 初猜；位置和零角速率仍按配平条件固定。
         paths: 生产实例的路径目录。
+        aero_loads: 构建生产 model 时使用的同一气动载荷回调。
         verbose: 是否打印 NLP 求解过程。
 
     Returns:
@@ -148,7 +156,10 @@ def trim[T](
         x0, _, u0 = guess
     wrapped = runtime.bind(
         compiler.compile(
-            compiler.prepare(_TrimSystem.build("Root", cfg), settings=ModelSettings()),
+            compiler.prepare(
+                _TrimSystem.build("Root", cfg, aero_loads=aero_loads),
+                settings=ModelSettings(),
+            ),
             target=targets.casadi,
         )
     )
@@ -227,15 +238,18 @@ def trim[T](
     for key in zeros:
         actual = paths.root + key.removeprefix(_PLANT.root)
         residuals[actual] = float(np.max(np.abs(model.to_numpy(rates[actual]))))
-    conditions = wrapped.y.read(solved.y_opt, by="path")
+    obs = read_observation(
+        model, evaluation.y, paths=paths, output_angles=cfg.output_angles
+    )
+    conditions = {
+        "tas": obs.tas_mps,
+        "gamma": obs.gamma_deg,
+        "psi": obs.euler_deg[2],
+        "phi": obs.euler_deg[0],
+    }
     for name, target in flight_targets.items():
         if target is not None:
-            residuals[name] = abs(
-                float(wrapped.to_numpy(conditions[f"Root::{name}"]).item()) - target
-            )
+            residuals[name] = abs(conditions[name] - target)
     position = model.to_numpy(model.x.read(x, by="path")[paths.x.pos_ned]).reshape(-1)
     residuals["altitude"] = abs(float(-position[2]) - altitude)
     return GTMTrimResult(x, xd, u, parameters, residuals, solved)
-
-
-__all__ = ["trim", "GTMTrimResult"]

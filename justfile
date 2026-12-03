@@ -34,7 +34,7 @@ setup-stick:
 # 累积到约 13 GB，在 16 GB 的 CI runner 上会被 OOM 杀掉（exit 137）。
 test:
     echo "Running all tests..."
-    for file in tests/test_*.py; do uv run --extra stick --extra proto pytest "$file" -v || exit 1; done
+    shopt -s globstar nullglob; files=(tests/**/test_*.py); (( ${#files[@]} )) || exit 1; for file in "${files[@]}"; do uv run --extra stick --extra proto pytest "$file" -v || exit 1; done
     echo "✓ All tests passed!"
 
 # 运行特定测试文件

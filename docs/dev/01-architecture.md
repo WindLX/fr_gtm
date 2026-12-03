@@ -63,10 +63,10 @@ effects 逐项覆盖组件 out 中未被 x、y/clean_y 或已有子组件 effect
 ## 怎么验证
 
 - `just test-one tests/test_system.py`：接线与导出量的结构回归。
-- `just test-one tests/test_engine_first_order.py`：默认一阶模型、滞后模型切换、解析响应与跨后端一致性。
-- `just test-one tests/test_engine_lag.py`：二阶滞后对解析阶跃响应、配平初始化、指令钳位与时间尺度缩放的回归。
+- `just test-one tests/components/test_engine_first_order.py`：默认一阶模型、滞后模型切换、解析响应与跨后端一致性。
+- `just test-one tests/components/test_engine_lag.py`：二阶滞后对解析阶跃响应、配平初始化、指令钳位与时间尺度缩放的回归。
 - `just test-one tests/test_config.py`：配置派生、组件几何注入与非法输入。
-- `just test-one tests/test_reference.py`：与外部 `gtm_ad` 冻结参考的数值对比。
+- `just test-one tests/integration/test_reference.py`：与外部 `gtm_ad` 冻结参考的数值对比。
 - `just example-inspect`：打印产物与完整路径清单，确认新增导出进入 `y.keys`。
 
 ## 相关页面

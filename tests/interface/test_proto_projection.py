@@ -8,14 +8,18 @@ import pytest
 from fly_ruler_core import ModelSettings, compiler, runtime, targets
 from fly_ruler_core.runtime.instance import RuntimeInstance
 
-from fr_gtm import GTMConfig, GTMPaths, GTMSystem, Mode, build_input, init
+from fr_gtm import GTMConfig, GTMPaths, GTMSystem, Mode, OutputAngles, build_input, init
 from fr_gtm.interface.proto import VISUAL_MODEL_ID, EffectsTelemetry, to_aircraft_state
 
 
 @pytest.mark.parametrize("backend", ["numpy", "casadi"])
-@pytest.mark.parametrize("mode", list(Mode))
-def test_truth_projection(backend: str, mode: Mode) -> None:
-    cfg = GTMConfig.fullscale(mode=mode)
+@pytest.mark.parametrize(
+    "mode,output_angles", [(mode, "deg") for mode in Mode] + [(Mode.NORMAL, "rad")]
+)
+def test_truth_projection(
+    backend: str, mode: Mode, output_angles: OutputAngles
+) -> None:
+    cfg = GTMConfig.fullscale(mode=mode, output_angles=output_angles)
     cfg.sensor.alpha.bias = 15
     cfg.sensor.throttle.scale = 1.5
     builder = GTMSystem.build("Root", cfg)

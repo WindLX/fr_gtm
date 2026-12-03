@@ -17,7 +17,28 @@ from fly_ruler_std.libs.coordinates import aero_to_body_vel
 from fly_ruler_std.libs.rotation import Quaternion
 
 from .config import GTMConfig
-from .layout import D_DIM, N_DIM, ROOT_PATHS, U_DIM, Y_INDEX, GTMPaths
+from .layout import (
+    D_DIM,
+    N_DIM,
+    ROOT_PATHS,
+    U_DIM,
+    Y_INDEX,
+    GTMPaths,
+    OutputAngles,
+    _radian_output_indices,
+)
+
+__all__ = [
+    "init",
+    "Initializer",
+    "build_input",
+    "sample_disturbance",
+    "sample_sensor_noise",
+    "read_observation",
+    "Observation",
+    "Uncertainty",
+]
+
 
 type Vector = Sequence[float] | NumpyArray
 type _Values = dict[str | VariableInfo, NumpyArray]
@@ -109,12 +130,12 @@ def build_input[T](
         )
     values: _Values = {
         paths.u.command: _vector(model.to_numpy(command), U_DIM, "command"),
-        paths.u.disturbance: np.zeros(D_DIM)
-        if d is None
-        else _vector(model.to_numpy(d), D_DIM, "d"),
-        paths.u.noise: np.zeros(N_DIM)
-        if n is None
-        else _vector(model.to_numpy(n), N_DIM, "n"),
+        paths.u.disturbance: (
+            np.zeros(D_DIM) if d is None else _vector(model.to_numpy(d), D_DIM, "d")
+        ),
+        paths.u.noise: (
+            np.zeros(N_DIM) if n is None else _vector(model.to_numpy(n), N_DIM, "n")
+        ),
     }
     return model.u.build(values)
 
@@ -389,6 +410,7 @@ def read_observation[T](
     packed_y: T | NumpyArray,
     *,
     measured: bool = False,
+    output_angles: OutputAngles = "deg",
     paths: GTMPaths = ROOT_PATHS,
 ) -> Observation:
     """解析打包输出为带单位的物理观测；默认 clean_y，可选择带误差的 y。
@@ -397,6 +419,7 @@ def read_observation[T](
         model: 输出所属的编译模型。
         packed_y: continuous_fn/discrete_fn 返回的完整 y 向量。
         measured: True 读取 y，False 读取 clean_y。
+        output_angles: 传入观测的角度表示，与构建时的 cfg.output_angles 一致。
         paths: 模型实例前缀。
 
     Returns:
@@ -404,6 +427,12 @@ def read_observation[T](
     """
     path = paths.y.measurement if measured else paths.y.clean
     values = model.to_numpy(model.y.read(packed_y, by="path")[path]).reshape(-1)
+    radian_indices = _radian_output_indices(output_angles)
+    if radian_indices:
+        # 只转换本地副本；packed_y 也可能供记录器或控制器使用。
+        values = values.copy()
+        indices = list(radian_indices)
+        values[indices] = np.rad2deg(values[indices])
     i = Y_INDEX
     return Observation(
         gamma_deg=float(values[i["gamma"]]),
@@ -430,15 +459,3 @@ def read_observation[T](
         ),
         throttle_percent=float(values[i["throttle"]]),
     )
-
-
-__all__ = [
-    "init",
-    "Initializer",
-    "build_input",
-    "sample_disturbance",
-    "sample_sensor_noise",
-    "read_observation",
-    "Observation",
-    "Uncertainty",
-]

@@ -17,12 +17,13 @@
 | `p` | 固定运行时参数向量，省略用模型默认参数；可设置风和不确定度 |
 | `guess` | 可选 `(x, xd, u)` 初猜 |
 | `paths` | 目标模型实例的 `GTMPaths`，默认根实例 |
+| `aero_loads` | 构建生产模型时使用的同一气动载荷回调；默认 GTM 查表 |
 
-`gamma/psi/phi=None` 分别释放该条件，侧滑角始终不额外固定。位置固定为 `(0,0,-altitude)`，角速率固定零，机体速度、角速率、舵面、发动机和 Dryden 状态导数为零；位置导数允许前进和爬升。舵面/指令边界来自配置，d/n 固定零。非零 gamma 是给定高度处的局部爬升条件，非零 phi 不自动建立协调转弯。
+无论 `cfg.output_angles` 选哪种，`gamma/psi/phi` 目标始终用 deg。`gamma/psi/phi=None` 分别释放该条件，侧滑角始终不额外固定。位置固定为 `(0,0,-altitude)`，角速率固定零，机体速度、角速率、舵面、发动机和 Dryden 状态导数为零；位置导数允许前进和爬升。舵面/指令边界来自配置，d/n 固定零。非零 gamma 是给定高度处的局部爬升条件，非零 phi 不自动建立协调转弯。
 
 实现只在外层加标量条件观测包装，内部复用生产 `GTMSystem` 和 std `TrimSolver`；求解使用 CasADi，但返回的 `x/xd/u/p` 保留传入模型的后端类型。默认初猜由 `init` 构造，也可以复用上一次结果。
 
-`result.success` 同时要求求解器成功和每项物理/内部状态/目标残差不超过 1e-6。`result.residuals` 使用对应物理单位（m、m/s、deg、m/s²、rad/s² 或内部状态每秒变化率）；`result.solver` 保留 std 统计，不掩盖求解失败：
+`result.success` 同时要求求解器成功，且生产模型回代的物理、内部状态和净观测目标残差均不超过 1e-6。`result.residuals` 使用对应物理单位（m、m/s、deg、m/s²、rad/s² 或内部状态每秒变化率）；`result.solver` 保留 std 统计，不掩盖求解失败：
 
 <<< @/../models/fr_gtm/examples/trim_linearize.py#05-analysis-2
 

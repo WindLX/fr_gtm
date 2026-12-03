@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from importlib import resources
 from pathlib import Path
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, Protocol
 
 import fly_ruler_core as fr
 import numpy as np
@@ -15,6 +15,8 @@ from fly_ruler_std.libs.coordinates import body_vel_to_aero_regularized
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..resources import AeroTableResources, load_aero_tables
+
+__all__ = ["AeroConfig", "AeroResult", "AerodynamicLoads", "aerodynamic_loads", "Aero"]
 
 
 class Mode(str, Enum):
@@ -568,6 +570,28 @@ def _dynamic_coefficients(
     )
 
 
+class AerodynamicLoads(Protocol):
+    """构建期载荷回调；输入形状、单位和参考点与 aerodynamic_loads 相同。"""
+
+    def __call__(
+        self,
+        cfg: AeroConfig,
+        *,
+        altitude: Signal,
+        mach: Signal,
+        qbar: Signal,
+        alpha: Signal,
+        beta: Signal,
+        tas: Signal,
+        pqr: Signal,
+        surfaces: Signal,
+        c_static_unc: Signal,
+        c_e_unc: Signal,
+        c_a_unc: Signal,
+        c_r_unc: Signal,
+    ) -> AeroResult: ...
+
+
 def aerodynamic_loads(
     cfg: AeroConfig,
     *,
@@ -635,11 +659,12 @@ def aerodynamic_loads(
 
 
 @fr.block(config=AeroConfig)
-def Aero(cfg: AeroConfig) -> None:
+def Aero(cfg: AeroConfig, *, aero_loads: AerodynamicLoads = aerodynamic_loads) -> None:
     """计算相对气流空速与 GTM 气动力/力矩。
 
     Args:
         cfg: 气动表、构型、参考几何与力矩参考点配置。
+        aero_loads: 使用 FlyRuler Signal 组图的气动载荷算法。
 
     Note:
         高度使用正向上的 m；速度、角速率和风均在机体 FRD 中。气动查表
@@ -723,7 +748,7 @@ def Aero(cfg: AeroConfig) -> None:
     mach = tas / atmosphere.speed_of_sound
     equivalent_airspeed = tas * atmosphere.sqrt_density_ratio
 
-    aero = aerodynamic_loads(
+    aero = aero_loads(
         cfg,
         altitude=altitude,
         mach=mach,
@@ -806,6 +831,3 @@ def Aero(cfg: AeroConfig) -> None:
     # 系数和雷诺数属于诊断数据，不作为组件控制/接线输出；从 model.effects 按块路径读取。
     fr.effect("coefficients", aero.coefficients)
     fr.effect("reynolds", aero.reynolds)
-
-
-__all__ = ["AeroConfig", "AeroResult", "aerodynamic_loads", "Aero"]

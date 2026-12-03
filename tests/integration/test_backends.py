@@ -8,12 +8,12 @@ import pytest
 from fly_ruler_core import ModelSettings, compiler, runtime, targets
 from fly_ruler_core.model.declaration import ModelDeclaration
 from fly_ruler_core.model.program import ModelProgram
-from ground_helpers import ground_state
 
 from fr_gtm import GTMConfig, GTMSystem
+from tests.ground_helpers import ground_state
 
 BACKEND_REFERENCE = np.load(
-    Path(__file__).parent / "data" / "gtm_backend_trajectory.npz",
+    Path(__file__).parents[1] / "data" / "gtm_backend_trajectory.npz",
     allow_pickle=True,
 )
 TRAJECTORY_BACKENDS = ("numpy", "casadi", "native", "jax")

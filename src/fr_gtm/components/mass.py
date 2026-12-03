@@ -4,6 +4,8 @@ import fly_ruler_core as fr
 
 from ..config import AircraftConfig
 
+__all__ = ["Mass"]
+
 
 @fr.block(config=AircraftConfig)
 def Mass(cfg: AircraftConfig) -> None:
@@ -102,6 +104,3 @@ def Mass(cfg: AircraftConfig) -> None:
             "Body-FRD inverse inertia from cofactors with determinant floored at 1e-8"
         ),
     )
-
-
-__all__ = ["Mass"]

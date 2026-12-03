@@ -9,6 +9,8 @@ from fly_stick import DeviceDescription
 
 from ..config import GTMConfig
 
+__all__ = ["StickConfig", "to_command"]
+
 
 class _StickSnapshot(Protocol):
     """fly_stick 完整快照所提供的别名读取接口。"""
@@ -129,6 +131,3 @@ def to_command(
         ],
         dtype=np.float64,
     )
-
-
-__all__ = ["StickConfig", "to_command"]

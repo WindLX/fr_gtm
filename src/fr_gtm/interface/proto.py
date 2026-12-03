@@ -21,6 +21,9 @@ from ..config import GTMConfig, Mode
 from ..init import read_observation
 from ..layout import ROOT_PATHS, GTMPaths
 
+__all__ = ["to_aircraft_state", "EffectsTelemetry", "VISUAL_MODEL_ID"]
+
+
 VISUAL_MODEL_ID = "boeing_737_800"
 """实时示例使用的可视化机型，不参与动力学计算。"""
 
@@ -39,7 +42,7 @@ def to_aircraft_state[T](
 
     Args:
         model: 数据所属的编译模型，后端数值在此转为主机标量。
-        cfg: 对应飞机配置，用于襟翼构型。
+        cfg: 对应飞机配置，用于襟翼构型和观测单位。
         x: 完整连续状态。
         y: 完整打包输出，始终从中选择 clean_y。
         effects: 同一时刻的完整诊断向量。
@@ -73,7 +76,7 @@ def to_aircraft_state[T](
     quat = model.to_numpy(states[paths.x.quat]).reshape(4)
     omega = model.to_numpy(states[paths.x.omega_body]).reshape(3)
     ned = model.to_numpy(diagnostics[paths.effects.vel_ned]).reshape(3)
-    obs = read_observation(model, y, paths=paths)
+    obs = read_observation(model, y, paths=paths, output_angles=cfg.output_angles)
     # WGS-84 子午圈/卯酉圈曲率半径；与 std coordinates 的局部 NED 定义一致。
     eccentricity_squared = 6.6943799901413165e-3
     temp = 1.0 - eccentricity_squared * math.sin(math.radians(lat0)) ** 2
@@ -211,6 +214,3 @@ class EffectsTelemetry[T]:
             for info in self._infos
             for value in self._model.to_numpy(values[info.path]).reshape(-1)
         )
-
-
-__all__ = ["to_aircraft_state", "EffectsTelemetry", "VISUAL_MODEL_ID"]

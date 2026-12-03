@@ -3,7 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Literal
+
+__all__ = [
+    "GTMPaths",
+    "OutputAngles",
+    "ROOT_PATHS",
+    "U_INDEX",
+    "U_DIM",
+    "D_INDEX",
+    "D_DIM",
+    "Y_INDEX",
+    "Y_DIM",
+    "N_INDEX",
+    "N_DIM",
+]
+
 
 U_INDEX: Final[dict[str, int]] = {
     "elevator": 0,
@@ -53,6 +68,26 @@ Y_INDEX: Final[dict[str, int]] = {
 
 Y_DIM: Final = len(Y_INDEX)
 """物理传感器通道数。"""
+
+type OutputAngles = Literal["deg", "flight_rad", "rad"]
+"""根观测角度表示；flight_rad 保留实际舵位的度制。"""
+
+
+_FLIGHT_ANGLES = tuple(
+    Y_INDEX[k] for k in ("gamma", "alpha", "beta", "phi", "theta", "psi", "p", "q", "r")
+)
+_SURFACE_ANGLES = tuple(Y_INDEX[k] for k in ("elevator", "aileron", "rudder"))
+
+
+def _radian_output_indices(mode: OutputAngles) -> tuple[int, ...]:
+    match mode:
+        case "deg":
+            return ()
+        case "flight_rad":
+            return _FLIGHT_ANGLES
+        case "rad":
+            return _FLIGHT_ANGLES + _SURFACE_ANGLES
+
 
 N_INDEX: Final[dict[str, int]] = Y_INDEX
 """噪声传感器通道名称到下标的映射。"""
@@ -255,17 +290,3 @@ class GTMPaths:
 
 ROOT_PATHS: Final = GTMPaths()
 """独立 Root 模型的默认路径。"""
-
-
-__all__ = [
-    "GTMPaths",
-    "ROOT_PATHS",
-    "U_INDEX",
-    "U_DIM",
-    "D_INDEX",
-    "D_DIM",
-    "Y_INDEX",
-    "Y_DIM",
-    "N_INDEX",
-    "N_DIM",
-]

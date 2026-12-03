@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from functools import partial
+from math import pi
 
 import fly_ruler_core as fr
 from fly_ruler_std.libs.units import Length, Pressure, Speed
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..layout import Y_DIM
+from ..layout import Y_DIM, OutputAngles, _radian_output_indices
+
+__all__ = ["SensorConfig", "SensorSingleConfig", "Sensor"]
 
 
 class SensorSingleConfig(BaseModel):
@@ -156,17 +159,19 @@ _DEFAULT_CONFIG = SensorConfig()
 
 
 @fr.block(config=SensorConfig)
-def Sensor(cfg: SensorConfig = _DEFAULT_CONFIG) -> None:
+def Sensor(
+    cfg: SensorConfig = _DEFAULT_CONFIG, *, output_angles: OutputAngles = "deg"
+) -> None:
     """组装 17 个物理反馈通道并施加传感器误差。
 
     Args:
         cfg: 各传感器通道的偏置、比例与白噪声标准差，顺序与反馈向量一致。
+        output_angles: 净值和测量值的角度表示，不改变标定单位。
 
     Note:
         本块与整机输出都只保留 17 个物理反馈通道，不包含命令遥测。
         指令留在根输入 u 中；output 可直接用于内部闭环控制。
-        气动角、欧拉姿态与
-        机体角速率以度输出，而动力学内部使用弧度。
+        气流角、姿态、角速率与舵位先按度制标定，再按输出选项转换。
     """
 
     gamma = fr.input("gamma", (1,), unit="deg", description="Flight path angle")
@@ -199,7 +204,7 @@ def Sensor(cfg: SensorConfig = _DEFAULT_CONFIG) -> None:
     noise = fr.input(
         "noise",
         (Y_DIM,),
-        description="17 standardized sensor-noise channels in OUTPUT_INDEX order",
+        description="17 standardized sensor-noise channels in Y_INDEX order",
     )
 
     clean_output = fr.math.concatenate(
@@ -280,13 +285,26 @@ def Sensor(cfg: SensorConfig = _DEFAULT_CONFIG) -> None:
         ]
     )
     output = bias + scale * clean_output + noise * noise_std
+    # 先按度制标定施加偏置和噪声，再同时转换净值与测量值。
+    radian_indices = _radian_output_indices(output_angles)
+    if radian_indices:
+        factors = fr.math.vector(
+            [pi / 180 if i in radian_indices else 1.0 for i in range(Y_DIM)]
+        )
+        clean_output = factors * clean_output
+        output = factors * output
+    flight_unit = "deg" if output_angles == "deg" else "rad"
+    surface_unit = "rad" if output_angles == "rad" else "deg"
+    angle_description = (
+        f"Flight angles: {flight_unit}; body rates: {flight_unit}/s; "
+        f"surface positions: {surface_unit}."
+    )
     fr.output(
         "clean_output",
         clean_output,
         dim=(Y_DIM,),
         description=(
-            "Noise-free physical feedback in OUTPUT_INDEX order; angles and "
-            "rates in degrees, no command telemetry"
+            f"Noise-free physical feedback in Y_INDEX order. {angle_description}"
         ),
     )
     fr.output(
@@ -294,10 +312,7 @@ def Sensor(cfg: SensorConfig = _DEFAULT_CONFIG) -> None:
         output,
         dim=(Y_DIM,),
         description=(
-            "Physical feedback with bias, scale and noise in OUTPUT_INDEX "
-            "order; no command telemetry"
+            f"Physical feedback with bias, scale and noise in Y_INDEX order. "
+            f"{angle_description}"
         ),
     )
-
-
-__all__ = ["SensorConfig", "SensorSingleConfig", "Sensor"]

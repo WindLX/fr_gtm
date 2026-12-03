@@ -26,6 +26,23 @@ from .components.engine import (
 )
 from .components.sensor import SensorConfig, SensorSingleConfig
 from .components.wind import WindConfig
+from .layout import OutputAngles
+
+__all__ = [
+    "Mode",
+    "AircraftConfig",
+    "ActuatorConfig",
+    "GTMConfig",
+    "AeroConfig",
+    "EngineConfig",
+    "EngineLoadsConfig",
+    "FirstOrderThrottleLagConfig",
+    "JetCatThrottleLagConfig",
+    "SensorConfig",
+    "SensorSingleConfig",
+    "WindConfig",
+]
+
 
 SCALE_FACTOR = 1.0 / 0.055
 """从缩比 GTM 到全尺寸的固定长度倍率，仅用于两套标定配置。"""
@@ -247,6 +264,7 @@ class GTMConfig(BaseModel):
         actuator: 三通道舵面作动器配置。
         aero: 独立的气动表、构型和几何配置。
         sensor: 传感器误差配置。
+        output_angles: y/clean_y 的角度表示；不改变指令、作动器或传感器标定。
 
     Note:
         气动构型仅存放在 aero.mode。两个工厂把标称飞机几何同步提供给风、
@@ -261,6 +279,7 @@ class GTMConfig(BaseModel):
     actuator: ActuatorConfig
     aero: AeroConfig
     sensor: SensorConfig
+    output_angles: OutputAngles = "deg"
 
     @classmethod
     def fullscale(
@@ -269,6 +288,7 @@ class GTMConfig(BaseModel):
         *,
         data_path: str | Path | None = None,
         enable_ground: bool = False,
+        output_angles: OutputAngles = "deg",
     ) -> GTMConfig:
         """构造全尺寸整机配置，显式传递各组件所需的几何。
 
@@ -276,6 +296,7 @@ class GTMConfig(BaseModel):
             mode: 襟翼与起落架气动构型。
             data_path: 气动 NPZ 文件或其所在目录，省略时使用包内资源。
             enable_ground: 是否挂载跑道接触子系统。
+            output_angles: y/clean_y 的角度表示。
 
         Returns:
             面积、翼展、重心和各组件参数一致的全尺寸整机配置。
@@ -283,6 +304,7 @@ class GTMConfig(BaseModel):
         aircraft = AircraftConfig.fullscale()
         return cls(
             is_fullscale=True,
+            output_angles=output_angles,
             aircraft=aircraft,
             wind=WindConfig(wing_span=aircraft.b),
             ground=_build_ground_config(True, aircraft, enabled=enable_ground),
@@ -309,6 +331,7 @@ class GTMConfig(BaseModel):
         *,
         data_path: str | Path | None = None,
         enable_ground: bool = False,
+        output_angles: OutputAngles = "deg",
     ) -> GTMConfig:
         """构造缩比整机配置，显式传递各组件所需的几何。
 
@@ -316,6 +339,7 @@ class GTMConfig(BaseModel):
             mode: 襟翼与起落架气动构型。
             data_path: 气动 NPZ 文件或其所在目录，省略时使用包内资源。
             enable_ground: 是否挂载跑道接触子系统。
+            output_angles: y/clean_y 的角度表示。
 
         Returns:
             面积、翼展、重心和各组件参数一致的缩比整机配置。
@@ -323,6 +347,7 @@ class GTMConfig(BaseModel):
         aircraft = AircraftConfig.subscale()
         return cls(
             is_fullscale=False,
+            output_angles=output_angles,
             aircraft=aircraft,
             wind=WindConfig(wing_span=aircraft.b),
             ground=_build_ground_config(False, aircraft, enabled=enable_ground),
@@ -341,19 +366,3 @@ class GTMConfig(BaseModel):
             ),
             sensor=SensorConfig.subscale(),
         )
-
-
-__all__ = [
-    "Mode",
-    "AircraftConfig",
-    "ActuatorConfig",
-    "GTMConfig",
-    "AeroConfig",
-    "EngineConfig",
-    "EngineLoadsConfig",
-    "FirstOrderThrottleLagConfig",
-    "JetCatThrottleLagConfig",
-    "SensorConfig",
-    "SensorSingleConfig",
-    "WindConfig",
-]

@@ -64,7 +64,7 @@ force_aero = effects[paths.effects.aero_force]
 | eom | 位置、机体速度、四元数、角速率：`x`；欧拉角和航迹角：`clean_y`（deg） | DCM、NED 速度、航向角、平动/角加速度 |
 | sensor | `y`、`clean_y` 就是两个传感器输出 | 无 |
 
-`read_observation` 默认读无误差的 `clean_y`，`measured=True` 读取包含偏置、尺度因子和噪声的 `y`。返回冻结的 `Observation`，角度和角速率分别使用 deg、deg/s；该函数在边界转为主机浮点值，不用于 JAX tracing。
+`read_observation` 默认读无误差的 `clean_y`，`measured=True` 读取包含偏置、尺度因子和噪声的 `y`。切换观测单位时，读取用 `read_observation(model, result.y, output_angles=cfg.output_angles)`。返回的冻结 `Observation` 仍使用 deg、deg/s；该函数在边界转为主机浮点值，不用于 JAX tracing。
 
 `inspect_model.py` 使用 `from fly_ruler_std.runtime import graph as fr_graph`，通过 `fr_graph.serve(model, open_browser=True)` 打开 Graph WebUI，Ctrl+C 退出。`just example-inspect --no-graph` 只打印布局，`--port 18002` 可更换端口；离线示例门禁不启动交互服务。
 

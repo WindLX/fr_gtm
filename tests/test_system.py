@@ -7,17 +7,22 @@ import pytest
 from fly_ruler_core import ModelSettings, compiler, runtime, targets
 from fly_ruler_core.model import VariableInfo
 from fly_ruler_core.model.declaration import ModelDeclaration
+from fly_ruler_core.runtime.backend import NumpyArray
 from fly_ruler_core.runtime.instance import RuntimeInstance
-from ground_helpers import ground_state
 
 from fr_gtm import (
+    Y_DIM,
     GTMConfig,
     GTMSystem,
     JetCatThrottleLagConfig,
+    OutputAngles,
+    build_input,
     init,
+    read_observation,
 )
 from fr_gtm.components.engine import Engine
 from fr_gtm.components.mass import Mass
+from tests.ground_helpers import ground_state
 
 
 def _compile(cfg: GTMConfig) -> RuntimeInstance[Any]:
@@ -483,3 +488,61 @@ def test_flight_path_uses_ned_velocity_and_degrees(
     clean = model.y.read(result.y, by="path")["Root::clean_y"]
     np.testing.assert_allclose(clean[0], np.rad2deg(pitch), atol=1e-7)
     np.testing.assert_allclose(clean[6], np.rad2deg(pitch), atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "output_angles,indices",
+    [
+        ("flight_rad", [0, 1, 2, 5, 6, 7, 8, 9, 10]),
+        ("rad", [0, 1, 2, 5, 6, 7, 8, 9, 10, 13, 14, 15]),
+    ],
+)
+def test_output_angle_mode_changes_only_observations(
+    output_angles: OutputAngles, indices: list[int]
+) -> None:
+    def evaluate(mode: OutputAngles) -> tuple[NumpyArray, ...]:
+        cfg = GTMConfig.fullscale(output_angles=mode)
+        cfg.sensor.alpha.bias = 2.0
+        cfg.sensor.alpha.scale = 1.1
+        cfg.sensor.alpha.noise_std = 0.2
+        cfg.sensor.elevator.noise_std = 0.3
+        model = runtime.bind(
+            compiler.compile(
+                compiler.prepare(
+                    GTMSystem.build("Root", cfg), settings=ModelSettings()
+                ),
+                target=targets.numpy,
+            )
+        )
+        x, xd, _, p = init(
+            model,
+            cfg,
+            airdata=(4.0, -2.0, 100.0),
+            euler=(4.0, 6.0, -30.0),
+            rates=(1.0, -2.0, 3.0),
+            command=(-3.0, 5.0, 2.0, 40.0),
+        )
+        u = build_input(model, (-4.0, 1.0, 2.0, 50.0), n=np.ones(Y_DIM))
+        evaluated = model.continuous_fn(0.0, x, xd, u, p)
+        by_path = model.y.read(evaluated.y, by="path")
+        y = model.to_numpy(by_path["Root::y"]).reshape(-1).copy()
+        clean = model.to_numpy(by_path["Root::clean_y"]).reshape(-1)
+        obs = read_observation(model, evaluated.y, measured=True, output_angles=mode)
+        assert obs.alpha_deg == pytest.approx(6.6)
+        assert obs.surfaces_deg[0] == pytest.approx(-2.7)
+        np.testing.assert_array_equal(by_path["Root::y"].reshape(-1), y)
+        return (
+            y,
+            clean,
+            model.to_numpy(evaluated.xdot),
+            model.to_numpy(evaluated.effects),
+        )
+
+    y_deg, clean_deg, xdot_deg, effects_deg = evaluate("deg")
+    y, clean, xdot, effects = evaluate(output_angles)
+    y_deg[indices] = np.deg2rad(y_deg[indices])
+    clean_deg[indices] = np.deg2rad(clean_deg[indices])
+    np.testing.assert_allclose(y, y_deg, rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(clean, clean_deg, rtol=1e-12, atol=1e-14)
+    np.testing.assert_array_equal(xdot, xdot_deg)
+    np.testing.assert_array_equal(effects, effects_deg)

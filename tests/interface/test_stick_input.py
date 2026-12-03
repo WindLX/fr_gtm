@@ -22,7 +22,7 @@ class Snapshot:
 @pytest.fixture
 def description() -> DeviceDescription:
     return DeviceDescription.from_toml(
-        str(Path(__file__).parents[1] / "examples/fly_stick_profiles/t16000m.toml")
+        str(Path(__file__).parents[2] / "examples/fly_stick_profiles/t16000m.toml")
     )
 
 

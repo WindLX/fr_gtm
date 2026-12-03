@@ -2,15 +2,20 @@
 
 from dataclasses import replace
 
+import fly_ruler_core as fr
 import numpy as np
 import pytest
 from fly_ruler_core import ModelSettings, compiler, runtime, targets
+from fly_ruler_core.api.types import Signal
 
 from fr_gtm import (
+    AeroConfig,
+    AeroResult,
     GTMConfig,
     GTMPaths,
     GTMSystem,
     JetCatThrottleLagConfig,
+    aerodynamic_loads,
     init,
     read_observation,
     trim,
@@ -94,3 +99,83 @@ def test_trim_uses_provided_parameters_guess_and_casadi_layout() -> None:
     assert model.to_numpy(result.x).size == model.n_x
     with pytest.raises(ValueError, match="TAS"):
         trim(model, cfg, altitude=1000.0, tas=0.0)
+
+
+def _shift_pitch_loads(
+    cfg: AeroConfig,
+    *,
+    altitude: Signal,
+    mach: Signal,
+    qbar: Signal,
+    alpha: Signal,
+    beta: Signal,
+    tas: Signal,
+    pqr: Signal,
+    surfaces: Signal,
+    c_static_unc: Signal,
+    c_e_unc: Signal,
+    c_a_unc: Signal,
+    c_r_unc: Signal,
+) -> AeroResult:
+    loads = aerodynamic_loads(
+        cfg,
+        altitude=altitude,
+        mach=mach,
+        qbar=qbar,
+        alpha=alpha,
+        beta=beta,
+        tas=tas,
+        pqr=pqr,
+        surfaces=surfaces,
+        c_static_unc=c_static_unc,
+        c_e_unc=c_e_unc,
+        c_a_unc=c_a_unc,
+        c_r_unc=c_r_unc,
+    )
+    # 注入独立的俯仰力矩系数偏移；遗漏它会产生非零俯仰角加速度。
+    delta_cm = 0.02
+    return AeroResult(
+        loads.coefficients + fr.math.vector([0, 0, 0, 0, delta_cm, 0]),
+        loads.force,
+        loads.moment + fr.math.vector([0, 1, 0]) * (delta_cm * cfg.S * cfg.Cbar * qbar),
+        loads.reynolds,
+    )
+
+
+def test_custom_aero_trim_with_radian_output() -> None:
+    cfg = GTMConfig.fullscale(output_angles="rad")
+    model = runtime.bind(
+        compiler.compile(
+            compiler.prepare(
+                GTMSystem.build("Root", cfg, aero_loads=_shift_pitch_loads),
+                settings=ModelSettings(),
+            ),
+            target=targets.numpy,
+        ),
+    )
+    gamma, psi, phi = 3.0, 20.0, 2.0
+    result = trim(
+        model,
+        cfg,
+        altitude=1000.0,
+        tas=100.0,
+        aero_loads=_shift_pitch_loads,
+        gamma=gamma,
+        psi=psi,
+        phi=phi,
+    )
+    assert result.success, (result.solver.stats, result.residuals)
+    probe = model.continuous_fn(0.0, result.x, result.xd, result.u, result.p)
+    paths = GTMPaths()
+    rates = model.xdot.read(probe.xdot, by="path")
+    np.testing.assert_allclose(rates[paths.x.omega_body], 0.0, atol=1e-6)
+    np.testing.assert_allclose(rates[paths.x.vel_body], 0.0, atol=1e-6)
+    raw = model.y.read(probe.y, by="path")[paths.y.clean].reshape(-1)
+    np.testing.assert_allclose(raw[[0, 7, 5]], np.deg2rad([3.0, 20.0, 2.0]), atol=1e-8)
+
+    # 同一生产模型上漏传回调时，默认力矩求出的点不能冒充生产配平点。
+    table_result = trim(
+        model, cfg, altitude=1000.0, tas=100.0, gamma=gamma, psi=psi, phi=phi
+    )
+    assert not table_result.success
+    assert table_result.residuals[paths.x.omega_body] > 1e-3

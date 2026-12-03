@@ -112,7 +112,7 @@ x, xd, u, p = result.x, result.xd, result.u, result.p
 
 位置用 NED 米，来流为 `(alpha_deg,beta_deg,TAS_mps)`，欧拉角用度，风为 `(速度_mps,风向_deg,强度)`；init 会补偿稳态风并初始化发动机平衡状态。配平的 gamma/psi/phi 可分别传 None 释放条件，侧滑角自由，不隐式执行协调转弯。
 
-`build_input` 按命令和可选 d/n 生成后端输入；`sample_disturbance(rng)` 为 4 路标准差 π 的高斯样本，`sample_sensor_noise(rng)` 为 17 路标准差 1 的样本。`read_observation` 默认读 clean_y，`measured=True` 读测量输出。
+`build_input` 按命令和可选 d/n 生成后端输入；`sample_disturbance(rng)` 为 4 路标准差 π 的高斯样本，`sample_sensor_noise(rng)` 为 17 路标准差 1 的样本。`read_observation` 默认读 clean_y，`measured=True` 读测量输出。用 `GTMConfig.fullscale(output_angles="rad")` 让模型输出弧度；解析时传 `output_angles=cfg.output_angles`，返回的具名度制字段不变。
 
 `GTMPaths()` 提供状态、输入、参数、观测与 effects 的字符串目录；嵌套实例可指定 root，父系统接出 I/O 时另指定 io_root。U/D/Y/N 通道索引与维数位于 layout，固定 SCALE_FACTOR 位于 config，不保留 constants 模块。
 
