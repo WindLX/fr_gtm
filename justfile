@@ -151,7 +151,7 @@ info:
     @uv run python --version
     @echo ""
     @echo "Installed packages:"
-    @uv run pip list | grep -E "(fly-ruler|numpy|rtoml)"
+    @uv pip list | grep -E "^(fly-ruler|numpy)[[:space:]]"
 
 # 进入 Python REPL
 repl:
