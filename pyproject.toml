@@ -3,7 +3,7 @@ name = "fr_gtm"
 version = "0.1.0"
 description = "Generic Transport Model for the FlyRuler simulation framework"
 readme = "README.md"
-authors = [{ name = "windlx", email = "1418043337@qq.com" }]
+authors = [{ name = "windlx" }]
 requires-python = ">=3.12"
 dependencies = [
     "fly-ruler>=0.3.7",
